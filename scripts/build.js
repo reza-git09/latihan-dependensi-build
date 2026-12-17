@@ -1,13 +1,43 @@
-'use strict';
+"use strict";
 
-// Build deterministik: bersihkan dist/, salin source, catat SHA-256.
-const fs = require('node:fs');
-const crypto = require('node:crypto');
+const fs = require("node:fs");
+const crypto = require("node:crypto");
 
-fs.rmSync('dist', { recursive: true, force: true });
-fs.mkdirSync('dist');
-fs.copyFileSync('index.js', 'dist/index.js');
+const DIST_DIR = "dist";
+const SOURCE_FILE = "index.js";
+const CHECKSUM_FILE = "SHA256SUMS";
 
-const hash = crypto.createHash('sha256').update(fs.readFileSync('dist/index.js')).digest('hex');
-fs.writeFileSync('dist/SHA256SUMS', `${hash}  index.js\n`);
-console.log(`Build selesai: ${hash}`);
+/**
+ * Membersihkan output lama dan menyiapkan direktori build.
+ * @returns {void}
+ */
+function prepareOutputDirectory() {
+  fs.rmSync(DIST_DIR, { recursive: true, force: true });
+  fs.mkdirSync(DIST_DIR);
+}
+
+/**
+ * Menyalin source dan menghitung checksum SHA-256.
+ * @returns {string} Hash SHA-256 file hasil build.
+ */
+function createBuildArtifact() {
+  const outputFile = `${DIST_DIR}/${SOURCE_FILE}`;
+  fs.copyFileSync(SOURCE_FILE, outputFile);
+
+  const content = fs.readFileSync(outputFile);
+  const hash = crypto.createHash("sha256").update(content).digest("hex");
+  fs.writeFileSync(`${DIST_DIR}/${CHECKSUM_FILE}`, `${hash}  ${SOURCE_FILE}\n`);
+  return hash;
+}
+
+/**
+ * Menjalankan proses build dan menampilkan hasilnya.
+ * @returns {void}
+ */
+function buildProject() {
+  prepareOutputDirectory();
+  const hash = createBuildArtifact();
+  console.log(`Build selesai: ${hash}`);
+}
+
+buildProject();
